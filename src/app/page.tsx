@@ -1,24 +1,34 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getCenturies, firstCouplet, getPoemByUrl, poetEra, type Poet } from "@/lib/ganjoor";
+import { getCenturies, firstCouplet, getPoemByUrl, poemReadHref, poetEra, poetHref, type Poem, type Poet } from "@/lib/ganjoor";
 import { ErrorState } from "@/components/states";
 import { Icon } from "@/components/icon";
 
-export const revalidate = 86400;
+export default function HomePage() {
+  const [pinned, setPinned] = useState<Poet[]>([]);
+  const [featured, setFeatured] = useState<Poem | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-export default async function HomePage() {
-  let pinned: Poet[] = [];
-  let featured = null;
-  let loadFailed = false;
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCenturies(), getPoemByUrl("/hafez/ghazal/sh1")])
+      .then(([centuries, poem]) => {
+        if (!active) return;
+        setPinned(centuries[0]?.poets ?? []);
+        setFeatured(poem);
+      })
+      .catch(() => {
+        if (active) setLoadFailed(true);
+      });
+    return () => { active = false; };
+  }, [attempt]);
 
-  try {
-    const [centuries, poem] = await Promise.all([
-      getCenturies(),
-      getPoemByUrl("/hafez/ghazal/sh1"),
-    ]);
-    pinned = centuries[0]?.poets ?? [];
-    featured = poem;
-  } catch {
-    loadFailed = true;
+  function retry() {
+    setLoadFailed(false);
+    setAttempt((count) => count + 1);
   }
 
   const couplet = featured ? firstCouplet(featured) : null;
@@ -33,11 +43,11 @@ export default async function HomePage() {
             دیوان‌ها را بگشایید، در شعرها بگردید و لحظه‌ای را برای خواندن نگه دارید.
           </p>
           <div className="home-actions">
-            <Link href="/poets" className="button-primary">
+            <Link href="/poets/" className="button-primary">
               ورود به کتابخانه
               <Icon name="book" size={18} />
             </Link>
-            <Link href="/faal" className="button-secondary">گرفتن فال حافظ</Link>
+            <Link href="/faal/" className="button-secondary">گرفتن فال حافظ</Link>
           </div>
         </div>
 
@@ -48,7 +58,7 @@ export default async function HomePage() {
               {couplet.lines.map((line, index) => <p key={index}>{line}</p>)}
             </div>
             {couplet.summary && <p className="featured-summary">{couplet.summary}</p>}
-            <Link href={`/read${featured.fullUrl ?? "/hafez/ghazal/sh1"}`} className="featured-link">
+            <Link href={poemReadHref(featured.fullUrl ?? "/hafez/ghazal/sh1", featured.id)} className="featured-link">
               خواندن غزل
               <Icon name="next" size={15} className="inline-block me-1" />
             </Link>
@@ -64,15 +74,21 @@ export default async function HomePage() {
       <section className="home-section" aria-labelledby="pinned-heading">
         <div className="section-heading">
           <h2 id="pinned-heading">شاعران برگزیده</h2>
-          <Link href="/poets" className="section-note">دیدن همهٔ شاعران</Link>
+          <Link href="/poets/" className="section-note">دیدن همهٔ شاعران</Link>
         </div>
         {loadFailed ? (
-          <ErrorState title="فهرست شاعران نیامد" message="دریافت برگزیدگان ناکام ماند. دوباره تلاش کنید." />
+          <ErrorState title="فهرست شاعران نیامد" message="دریافت برگزیدگان ناکام ماند. دوباره تلاش کنید." onRetry={retry} />
+        ) : pinned.length === 0 ? (
+          <ul className="pinned-poets" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((item) => (
+              <li key={item} className="pinned-poet"><div className="skeleton h-4 w-3/4" /></li>
+            ))}
+          </ul>
         ) : (
           <ul className="pinned-poets">
             {pinned.map((poet) => (
               <li key={poet.id}>
-                <Link href={`/poet/${poet.id}`} className="pinned-poet">
+                <Link href={poetHref(poet.id)} className="pinned-poet">
                   <span className="pinned-poet-name">{poet.nickname || poet.name}</span>
                   <span className="pinned-poet-era fa-nums">{poetEra(poet)}</span>
                 </Link>

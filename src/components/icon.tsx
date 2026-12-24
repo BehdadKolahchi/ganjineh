@@ -7,7 +7,8 @@ interface IconProps {
   filled?: boolean;
 }
 
-const ICON_BASE = "/icons/generated";
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const ICON_BASE = `${BASE_PATH}/icons/generated`;
 
 export function Icon({
   name,

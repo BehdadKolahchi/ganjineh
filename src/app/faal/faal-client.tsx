@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { firstCouplet, poemReadHref, type Poem } from "@/lib/ganjoor";
+import { firstCouplet, getHafezFaal, getRandomPoem, poemReadHref, type Poem } from "@/lib/ganjoor";
 import { ErrorState, VerseSkeleton } from "@/components/states";
 import { Icon } from "@/components/icon";
 
@@ -16,9 +16,7 @@ interface FaalState {
 }
 
 async function fetchFaal(source: Source): Promise<Poem> {
-  const res = await fetch(`/api/faal?source=${source}`);
-  if (!res.ok) throw new Error(String(res.status));
-  return res.json() as Promise<Poem>;
+  return source === "any" ? getRandomPoem(0) : getHafezFaal();
 }
 
 export function FaalClient() {
@@ -66,7 +64,7 @@ export function FaalClient() {
         )}
         {!state.loading && !state.error && poem && (
           <div className="faal-verses">
-            {couplet.lines.map((line, index) => <p key={index}>{line}</p>)}
+            {couplet.lines.map((line, index) => <p key={index} className="faal-verse">{line}</p>)}
             {couplet.summary && <p className="featured-summary">{couplet.summary}</p>}
             <p className="faal-meta">{poetName || poem.fullTitle?.split(" » ")[0]}، {poem.title}</p>
             <Link href={poemReadHref(poem.fullUrl, poem.id)} className="faal-link">

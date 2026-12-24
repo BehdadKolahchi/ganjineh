@@ -366,8 +366,7 @@ button:disabled {
 }
 
 .text-button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
 
 .site-footer {
@@ -388,9 +387,7 @@ button:disabled {
 .footer-link {
   color: var(--gold-deep);
   font-size: 14px;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--gold) 45%, transparent);
-  text-underline-offset: 5px;
+  text-decoration: none;
 }
 
 .footer-note {
@@ -502,8 +499,7 @@ button:disabled {
   margin: 22px auto 0;
   color: var(--gold-deep);
   font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration: none;
 }
 
 .home-section {
@@ -679,8 +675,7 @@ button:disabled {
 .prose-section a,
 .prose a {
   color: var(--gold-deep);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
 
 .prose {
@@ -1302,11 +1297,19 @@ button:disabled {
   width: 100%;
 }
 
-.faal-verses p {
+.faal-verses .faal-verse {
   margin: 0;
   font-family: var(--font-nastaliq), serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 2.3;
+}
+
+.faal-verses .featured-summary {
+  max-width: 440px;
+  margin: 20px auto 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 2;
 }
 
 .faal-meta {
@@ -1320,8 +1323,7 @@ button:disabled {
   margin-top: 18px;
   color: var(--gold-deep);
   font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration: none;
 }
 
 .faal-controls {
@@ -1455,7 +1457,7 @@ button:disabled {
 
 .empty-history a {
   color: var(--gold-deep);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .not-found {

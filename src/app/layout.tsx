@@ -20,9 +20,13 @@ const nastaliq = Noto_Nastaliq_Urdu({
 
 const SITE = "گنجینه";
 const SITE_DESC = "کتابخانه‌ای آرام برای شعر پارسی. دیوان‌ها، فال، جست‌وجو و لحظه‌هایی برای خواندن.";
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (BASE_PATH ? `https://behdadkolahchi.github.io${BASE_PATH}` : "http://localhost:3000");
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${SITE}، کتابخانهٔ شعر پارسی`,
     template: `%s، ${SITE}`,

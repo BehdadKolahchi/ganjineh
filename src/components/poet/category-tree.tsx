@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { categoryToTreeNode, poemRefHref, toFaDigits, type TreeNode } from "@/lib/ganjoor";
+import { categoryToTreeNode, getCat, poemRefHref, toFaDigits, type TreeNode } from "@/lib/ganjoor";
 import { Icon } from "@/components/icon";
 
 const INITIAL_POEMS = 30;
@@ -21,9 +21,7 @@ export function CategoryTree({ node, depth = 0 }: { node: TreeNode; depth?: numb
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(`/api/cat/${tree.id}`);
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json() as { cat: Parameters<typeof categoryToTreeNode>[0] };
+      const data = await getCat(tree.id, true);
       setTree(categoryToTreeNode(data.cat));
       setLoaded(true);
     } catch {

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { IslimiDivider } from "@/components/ornaments";
 import { Icon } from "@/components/icon";
 
@@ -15,8 +14,6 @@ export function ErrorState({
   onRetry?: () => void;
   retryLabel?: string;
 }) {
-  const router = useRouter();
-
   return (
     <div className="state-panel" role="alert">
       <Icon name="book" size={30} className="state-icon" />
@@ -24,7 +21,11 @@ export function ErrorState({
         <h2 className="state-title">{title}</h2>
         <p className="state-message">{message}</p>
       </div>
-      <button type="button" onClick={onRetry ?? (() => router.refresh())} className="secondary-button">
+      <button
+        type="button"
+        onClick={onRetry ?? (() => window.location.reload())}
+        className="secondary-button"
+      >
         <Icon name="retry" size={17} />
         {retryLabel}
       </button>

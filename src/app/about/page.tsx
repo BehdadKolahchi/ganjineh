@@ -24,7 +24,7 @@ export default function AboutPage() {
         <section>
           <h2>متن‌ها و داده‌ها</h2>
           <p>شاعرها، زندگینامه‌ها، کتاب‌ها، شعرها، نتایج جست‌وجو و فال از <a href="https://ganjoor.net" target="_blank" rel="noreferrer">گنجور</a> دریافت می‌شوند.</p>
-          <p>درخواست‌های داده در سرور انجام می‌شوند و از <a href="https://api.ganjoor.net" target="_blank" rel="noreferrer">API عمومی گنجور</a> استفاده می‌کنند. مرورگر مستقیماً به API گنجور متصل نمی‌شود.</p>
+          <p>گنجینه یک وب‌سایت ثابت است که روی GitHub Pages میزبانی می‌شود و سرور جداگانه‌ای ندارد. بنابراین مرورگر شما درخواست‌های داده را مستقیماً از <a href="https://api.ganjoor.net" target="_blank" rel="noreferrer">API عمومی گنجور</a> می‌گیرد.</p>
         </section>
         <section>
           <h2>نشان‌شده‌ها و تاریخچه</h2>

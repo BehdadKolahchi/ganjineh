@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Category, Poem } from "@/lib/ganjoor";
+import { bookHref, poetHref, type Category, type Poem } from "@/lib/ganjoor";
 
 export function PoemHeader({ poem }: { poem: Poem }) {
   const category = poem.category?.cat;
@@ -7,12 +7,12 @@ export function PoemHeader({ poem }: { poem: Poem }) {
   const ancestors = category?.ancestors ?? [];
 
   const crumb = (item: Category, index: number, isCurrent = false) => {
-    const isRootPoet = index === 0 && poet && item.id === ancestors[0]?.id;
+    const isRootPoet = index === 0 && poet && item.catType === 0;
     return (
       <span key={item.id} className="contents">
         {index > 0 || !poet ? <span className="breadcrumb-separator" aria-hidden="true">/</span> : null}
         <Link
-          href={isRootPoet ? `/poet/${poet.id}` : `/book/${item.id}`}
+          href={isRootPoet ? poetHref(poet.id) : bookHref(item.id)}
           aria-current={isCurrent ? "page" : undefined}
         >
           {item.title}

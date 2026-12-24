@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { poemRefHref, toFaDigits, type Poem, type Paging, type Poet } from "@/lib/ganjoor";
+import { getCenturies, poemRefHref, searchPoems, toFaDigits, type Poem, type Paging, type Poet } from "@/lib/ganjoor";
 import { EmptyState, ErrorState, VerseSkeleton } from "@/components/states";
 import { Icon } from "@/components/icon";
 
 interface SearchResponse {
   poems: Poem[];
   paging: Paging | null;
-  error?: string;
 }
 
 interface SearchCriteria {
@@ -25,14 +24,8 @@ const TEXT_TYPES = [
   { value: 4, label: "شعر نو" },
 ] as const;
 
-function buildSearchUrl({ term, poetId, type }: SearchCriteria, page: number): string {
-  const params = new URLSearchParams({ term, page: String(page) });
-  if (poetId > 0) params.set("poetId", String(poetId));
-  if (type !== 7) params.set("type", String(type));
-  return `/api/search?${params.toString()}`;
-}
-
-export function SearchClient({ poets }: { poets: Poet[] }) {
+export function SearchClient() {
+  const [poets, setPoets] = useState<Poet[]>([]);
   const [term, setTerm] = useState("");
   const [poetId, setPoetId] = useState(0);
   const [type, setType] = useState(7);
@@ -44,14 +37,35 @@ export function SearchClient({ poets }: { poets: Poet[] }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    let active = true;
+    getCenturies()
+      .then((centuries) => {
+        if (!active) return;
+        const poetMap = new Map<number, Poet>();
+        for (const group of centuries) {
+          for (const poet of group.poets ?? []) poetMap.set(poet.id, poet);
+        }
+        setPoets([...poetMap.values()]);
+      })
+      .catch(() => {
+        // The form still works without the poet filter when the directory is unavailable.
+      });
+    return () => { active = false; };
+  }, []);
+
   const runSearch = useCallback(async (criteria: SearchCriteria, requestedPage: number) => {
     if (!criteria.term.trim()) return;
     setLoading(true);
     setError(false);
     try {
-      const res = await fetch(buildSearchUrl(criteria, requestedPage));
-      const data = await res.json() as SearchResponse;
-      if (!res.ok || data.error) throw new Error(data.error ?? "خطا");
+      const data = await searchPoems({
+        term: criteria.term,
+        page: requestedPage,
+        pageSize: 10,
+        poetId: criteria.poetId,
+        type: criteria.type,
+      });
       setResult(data);
     } catch {
       setError(true);

@@ -24,9 +24,11 @@ export function SiteHeader() {
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/poets") {
-      return ["/poets", "/poet/", "/book/", "/read/", "/poem/"].some((part) => pathname.startsWith(part));
+      return ["/poets", "/poet", "/book", "/read"].some(
+        (part) => pathname === part || pathname.startsWith(`${part}/`),
+      );
     }
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const navLinks = NAV.map((item) => (

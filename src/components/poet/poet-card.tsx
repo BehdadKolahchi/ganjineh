@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { poetEra, toFaDigits, type Poet } from "@/lib/ganjoor";
+import { getPoet, poetEra, poetHref, toFaDigits, type Poet } from "@/lib/ganjoor";
 import { Icon } from "@/components/icon";
 
 interface BioState {
@@ -17,9 +17,7 @@ export function PoetCard({ poet }: { poet: Poet }) {
   const loadBio = useCallback(async () => {
     setBio({ status: "loading", text: "" });
     try {
-      const res = await fetch(`/api/poet/${poet.id}`);
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json() as { poet: { description: string | null } };
+      const data = await getPoet(poet.id);
       setBio({ status: "loaded", text: (data.poet.description ?? "").trim() });
     } catch {
       setBio({ status: "error", text: "" });
@@ -46,7 +44,7 @@ export function PoetCard({ poet }: { poet: Poet }) {
   return (
     <li ref={cardRef} className="poet-item">
       <article className="poet-card">
-        <Link href={`/poet/${poet.id}`} className="poet-card-main">
+        <Link href={poetHref(poet.id)} className="poet-card-main">
           <span className="poet-card-heading">
             <span className="poet-name">{poet.nickname || poet.name}</span>
             <Icon name="chevron" size={16} />

@@ -1,18 +1,13 @@
 /**
- * Typed client for the public Ganjoor API (https://api.ganjoor.net).
+ * Typed browser client for the public Ganjoor API (https://api.ganjoor.net).
  *
- * All calls are intended for the server side (server components / route
- * handlers) so the browser never talks to the API directly and CORS never
- * becomes an issue. Read-only GETs are cached with Next's fetch cache and
- * revalidated on a sensible schedule.
+ * This module is bundled for the browser: it contains types, pure
+ * presentation helpers, and read-only fetch calls. The API sends
+ * `Access-Control-Allow-Origin` for the deployed origin, so the browser can
+ * call its GET endpoints directly.
  */
 
-const API_BASE = process.env.GANJOOR_API_BASE ?? "https://api.ganjoor.net";
-
-/** How long read-only content stays fresh in the fetch cache (24h). */
-const REVALIDATE_CONTENT = 60 * 60 * 24;
-/** Poets/centuries lists change even less often. */
-const REVALIDATE_LISTS = 60 * 60 * 24 * 7;
+const API_BASE = process.env.NEXT_PUBLIC_GANJOOR_API_BASE ?? "https://api.ganjoor.net";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -159,19 +154,21 @@ export class GanjoorApiError extends Error {
   }
 }
 
-async function get<T>(path: string, revalidate: number): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Accept: "application/json" },
-    next: { revalidate },
-  });
+async function get<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: { Accept: "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch {
+    throw new GanjoorApiError("شبکه در دسترس نیست", 0);
+  }
   if (res.status === 404) {
     throw new GanjoorApiError("یافت نشد", 404);
   }
   if (!res.ok) {
-    throw new GanjoorApiError(
-      `Ganjoor API ${path} failed: ${res.status}`,
-      res.status,
-    );
+    throw new GanjoorApiError(`Ganjoor API ${path} failed: ${res.status}`, res.status);
   }
   return (await res.json()) as T;
 }
@@ -195,27 +192,23 @@ const POEM_TRIM = "comments=false&recitations=false&images=false&songs=false&rel
 
 /** Poets grouped by century; group 0 holds the pinned (برگزیده) poets. */
 export async function getCenturies(): Promise<Century[]> {
-  return get<Century[]>("/api/ganjoor/centuries", REVALIDATE_LISTS);
+  return get<Century[]>("/api/ganjoor/centuries");
 }
 
 /** One poet with bio and the root of their category tree (two levels deep). */
 export async function getPoet(id: number): Promise<PoetComplete> {
-  return get<PoetComplete>(`/api/ganjoor/poet/${id}`, REVALIDATE_CONTENT);
+  return get<PoetComplete>(`/api/ganjoor/poet/${id}`);
 }
 
 /** Category by id, optionally with its direct poems. */
 export async function getCat(id: number, poems = true): Promise<PoetComplete> {
-  return get<PoetComplete>(
-    `/api/ganjoor/cat/${id}?poems=${poems}`,
-    REVALIDATE_CONTENT,
-  );
+  return get<PoetComplete>(`/api/ganjoor/cat/${id}?poems=${poems}`);
 }
 
 /** Full poem by URL with verses, navigation and containing category. */
 export async function getPoemByUrl(fullUrl: string): Promise<Poem> {
   return get<Poem>(
     `/api/ganjoor/poem?url=${encodeURIComponent(fullUrl)}&catInfo=true&navigation=true&verseDetails=true&${POEM_TRIM}`,
-    REVALIDATE_CONTENT,
   );
 }
 
@@ -223,7 +216,6 @@ export async function getPoemByUrl(fullUrl: string): Promise<Poem> {
 export async function getPoemById(id: number): Promise<Poem> {
   return get<Poem>(
     `/api/ganjoor/poem/${id}?catInfo=true&navigation=true&verseDetails=true&${POEM_TRIM}`,
-    REVALIDATE_CONTENT,
   );
 }
 
@@ -244,10 +236,14 @@ export async function searchPoems(options: {
   if (poetId && poetId > 0) params.set("poetId", String(poetId));
   if (type !== 7) params.set("t", String(type));
 
-  const res = await fetch(`${API_BASE}/api/ganjoor/poems/search?${params}`, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: 60 * 10 },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/ganjoor/poems/search?${params}`, {
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    throw new GanjoorApiError("شبکه در دسترس نیست", 0);
+  }
   if (!res.ok) {
     throw new GanjoorApiError(`search failed: ${res.status}`, res.status);
   }
@@ -260,40 +256,44 @@ export async function searchPoems(options: {
  * poems are never returned by this endpoint.
  */
 export async function getRandomPoem(poetId = 0): Promise<Poem> {
-  const res = await fetch(
-    `${API_BASE}/api/ganjoor/poem/random?poetId=${poetId}&verseDetails=true&${POEM_TRIM}`,
+  return get<Poem>(
+    `/api/ganjoor/poem/random?poetId=${poetId}&verseDetails=true&${POEM_TRIM}`,
     { cache: "no-store" },
   );
-  if (!res.ok) {
-    throw new GanjoorApiError(`random poem failed: ${res.status}`, res.status);
-  }
-  return (await res.json()) as Poem;
 }
 
 /** A random poem from Hafez — the classic فال حافظ. */
 export async function getHafezFaal(): Promise<Poem> {
-  const res = await fetch(`${API_BASE}/api/ganjoor/hafez/faal`, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    throw new GanjoorApiError(`faal failed: ${res.status}`, res.status);
-  }
-  return (await res.json()) as Poem;
+  return get<Poem>("/api/ganjoor/hafez/faal", { cache: "no-store" });
 }
 
-/** Canonical reader route for a poem URL like `/hafez/ghazal/sh1`. */
+/** Link to a poet page on the static host. */
+export function poetHref(id: number): string {
+  return `/poet/?id=${id}`;
+}
+
+/** Link to a book / category page on the static host. */
+export function bookHref(id: number): string {
+  return `/book/?id=${id}`;
+}
+
+/** Link to the reader by Ganjoor poem id (used when a URL slug is unknown). */
+export function poemByIdHref(id: number): string {
+  return `/read/?id=${id}`;
+}
+
+/** Static reader route for a Ganjoor poem URL like `/hafez/ghazal/sh1`. */
 export function poemReadHref(fullUrl: string | null | undefined, fallbackId?: number): string {
   if (fullUrl && fullUrl.startsWith("/")) {
     const parts = fullUrl.split("/").filter(Boolean);
     if (parts.length > 0) {
-      return `/read/${parts.map(encodeURIComponent).join("/")}`;
+      return `/read/?url=${parts.map(encodeURIComponent).join("/")}`;
     }
   }
-  return fallbackId ? `/poem/${fallbackId}` : "/poets";
+  return fallbackId ? poemByIdHref(fallbackId) : "/poets/";
 }
 
-/** Reader route built from a category URL and a poem's urlSlug. */
+/** Static reader route built from a category URL and a poem's urlSlug. */
 export function poemSlugHref(
   catFullUrl: string | null | undefined,
   urlSlug: string | null | undefined,
@@ -301,15 +301,15 @@ export function poemSlugHref(
 ): string | null {
   if (catFullUrl && urlSlug) {
     const parts = [...catFullUrl.split("/").filter(Boolean), urlSlug];
-    return `/read/${parts.map(encodeURIComponent).join("/")}`;
+    return `/read/?url=${parts.map(encodeURIComponent).join("/")}`;
   }
-  return fallbackId ? `/poem/${fallbackId}` : null;
+  return fallbackId ? poemByIdHref(fallbackId) : null;
 }
 
 /** Resolve any poem summary without dropping its nested book path. */
 export function poemRefHref(poem: PoemSummary, categoryFullUrl?: string | null): string {
   if (poem.fullUrl) return poemReadHref(poem.fullUrl, poem.id);
-  return poemSlugHref(categoryFullUrl, poem.urlSlug, poem.id) ?? `/poem/${poem.id}`;
+  return poemSlugHref(categoryFullUrl, poem.urlSlug, poem.id) ?? poemByIdHref(poem.id);
 }
 
 /* ------------------------------------------------------------------ */
